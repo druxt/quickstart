@@ -99,8 +99,8 @@ function reportExternalSetup(backend) {
     console.log('    ddev drupal-install')
     console.log('    ddev druxt-add-consumer')
     console.log('')
-    console.log('  Then copy the printed consumer UUID into OAUTH_CLIENT_ID')
-    console.log('  in .env (it does not write .env itself).')
+    console.log('  Then set OAUTH_CLIENT_ID=druxt_app in .env')
+    console.log('  (druxt-add-consumer does not write .env itself).')
   } else {
     console.log('')
     console.log('  Provision the backend with its own tooling, then check')

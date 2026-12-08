@@ -40,6 +40,13 @@ While it does, the usual 0.x reading applies:
   permissions a new setup grants, without which only the admin can sign
   in. Run this, or the same through `ddev drush`:
   `npm run drush -- role:perm:add authenticated "grant simple_oauth codes,access druxt resources"`
+- The OAuth consumer is created with the client ID `druxt_app` instead of a
+  generated UUID, so `.env`, the DDEV and Lando paths and a backend installed
+  again all agree on one ID with nothing to copy between them. An
+  `OAUTH_CLIENT_ID` you have already set still wins.
+- The OAuth scope ships as a recipe, `drupal/recipes/druxt_oauth`, rather than
+  being built by `.devtools/provision`. It is configuration, so it belongs in
+  a file you can read and deploy rather than in a `php-eval`.
 
 ### Fixed
 
