@@ -141,7 +141,13 @@ drush('php-eval %s', <<<'PHP'
 // the consumer's default scope.
 $scope_id = "druxt";
 
-$client_id = getenv("OAUTH_CLIENT_ID") ?: "druxt_app";
+// An explicit emptiness check rather than ?:, because PHP truthiness
+// would turn a client ID of "0" into the default while the caller above
+// preserves it, leaving the consumer and .env pointed at different IDs.
+$client_id = getenv("OAUTH_CLIENT_ID");
+if ($client_id === FALSE || $client_id === "") {
+  $client_id = "druxt_app";
+}
 $consumer = \Drupal\consumers\Entity\Consumer::create([
   "owner_id"     => 1,
   // client_id, not uuid: simple_oauth 6 looks consumers up by this field,
