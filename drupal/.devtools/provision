@@ -117,43 +117,40 @@ TASK('Enabling authenticated editing via JSON:API.');
 drush('config:set jsonapi.settings read_only %s', '0');
 PASS('jsonapi.settings read_only disabled.');
 
+TASK('Applying the Druxt OAuth scope recipe.');
+// simple_oauth ships no scopes, and its dynamic provider rejects an
+// authorize request whose scope it cannot resolve, so a site without one
+// fails every login with "Check the `scope` parameter". The scope is a
+// config entity, so it is a recipe rather than imperative code here.
+drush('recipe:apply %s', getcwd() . '/recipes/druxt_oauth');
+PASS('OAuth scope installed.');
+
 TASK('Creating the Druxt OAuth Consumer.');
-$client_id = generate_uuid();
+// A fixed default rather than a generated UUID. A PKCE client ID is public
+// by definition - the frontend puts it in the authorize URL - so nothing is
+// gained by making it unguessable, while a stable value is what lets .env,
+// the DDEV path and a backend installed again agree on one ID without
+// anyone copying a UUID between them. An existing OAUTH_CLIENT_ID still wins, so a
+// site already pointed at a consumer keeps it.
+[$client_id] = resolve_env_value('OAUTH_CLIENT_ID', 'druxt_app');
 putenv('OAUTH_CLIENT_ID=' . $client_id);
 putenv('OAUTH_CALLBACK=' . $oauth_callback);
 drush('php-eval %s', <<<'PHP'
-// Simple OAuth 6 rejects an authorize request when it cannot resolve a
-// scope, and its default provider is "Dynamic (entity)" with no scopes
-// shipped - so a fresh site has none and every login fails with
-// "Check the `scope` parameter", whether the frontend sends a scope or
-// not. Create one and make it the consumer default, which is what
-// ScopeRepository::finalizeScopes() falls back to.
+// The scope is configuration, so it ships as a recipe (applied just
+// above) rather than being built here. Its ID is still needed below, as
+// the consumer's default scope.
 $scope_id = "druxt";
-if (!\Drupal::entityTypeManager()->getStorage("oauth2_scope")->load($scope_id)) {
-  \Drupal\simple_oauth\Entity\Oauth2Scope::create([
-    "id" => $scope_id,
-    "name" => $scope_id,
-    "description" => "Access granted to the Druxt frontend.",
-    "grant_types" => [
-      "authorization_code" => ["status" => TRUE, "description" => "Authorization code grant."],
-      "refresh_token" => ["status" => TRUE, "description" => "Refresh token grant."],
-    ],
-    "umbrella" => FALSE,
-    "granularity_id" => "role",
-    "granularity_configuration" => ["role" => "authenticated"],
-  ])->save();
-}
 
-$client_id = getenv("OAUTH_CLIENT_ID") ?: \Drupal::service("uuid")->generate();
+$client_id = getenv("OAUTH_CLIENT_ID") ?: "druxt_app";
 $consumer = \Drupal\consumers\Entity\Consumer::create([
   "owner_id"     => 1,
-  // client_id, not just uuid: simple_oauth 6 looks consumers up by this
-  // field, and consumers only enforces it through form validation, so a
+  // client_id, not uuid: simple_oauth 6 looks consumers up by this field,
+  // and consumers only enforces it through form validation, so a
   // programmatic save leaves it empty and every OAuth request fails with
-  // invalid_client. Same value as the uuid so one ID identifies the
-  // consumer everywhere.
+  // invalid_client. The entity uuid is deliberately NOT set to the same
+  // value - it is validated as a real UUID, which is the only reason this
+  // ID used to be a generated one.
   "client_id"    => $client_id,
-  "uuid"         => $client_id,
   "label"        => "Druxt",
   "description"  => "DruxtJS is a bridge between frameworks, Drupal in the back, Nuxt in the front.\n\nhttps://druxtjs.org",
   "confidential" => FALSE,
@@ -207,14 +204,3 @@ echo PHP_EOL;
 echo '> Next steps:' . PHP_EOL;
 echo '  .devtools/start    # Start the webserver' . PHP_EOL;
 echo PHP_EOL;
-
-/**
- * Generate a random UUID (v4).
- */
-function generate_uuid(): string {
-  $data = random_bytes(16);
-  $data[6] = chr((ord($data[6]) & 0x0f) | 0x40);
-  $data[8] = chr((ord($data[8]) & 0x3f) | 0x80);
-
-  return vsprintf('%s%s-%s-%s-%s-%s%s%s', str_split(bin2hex($data), 4));
-}

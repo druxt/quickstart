@@ -1,0 +1,18 @@
+langcode: en
+status: true
+dependencies: {  }
+id: druxt
+name: druxt
+description: 'Access granted to the Druxt frontend.'
+grant_types:
+  authorization_code:
+    status: true
+    description: 'Authorization code grant.'
+  refresh_token:
+    status: true
+    description: 'Refresh token grant.'
+umbrella: false
+parent: null
+granularity_id: role
+granularity_configuration:
+  role: authenticated
