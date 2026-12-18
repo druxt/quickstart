@@ -29,6 +29,13 @@ While it does, the usual 0.x reading applies:
 ### Changed
 
 - The latest Druxt: `druxt` 0.25.1 and `drupal/druxt` 1.3.1, without the `decoupled_router` hold or the local patch, which 1.3.1 no longer needs.
+- The OAuth consumer is created with the client ID `druxt_app` instead of a
+  generated UUID, so `.env`, the DDEV and Lando paths and a backend installed
+  again all agree on one ID with nothing to copy between them. An
+  `OAUTH_CLIENT_ID` you have already set still wins.
+- The OAuth scope ships as a recipe, `drupal/recipes/druxt_oauth`, rather than
+  being built by `.devtools/provision`. It is configuration, so it belongs in
+  a file you can read and deploy rather than in a `php-eval`.
 
 ### Fixed
 

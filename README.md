@@ -115,8 +115,9 @@ Using DDEV? Keep `BASE_URL` as the `*.ddev.site` URL in `.env`
    ddev druxt-add-consumer
    ```
 
-   `druxt-add-consumer` prints `OAUTH_CLIENT_ID=...` - copy it into
-   `.env`.
+   `druxt-add-consumer` creates the consumer and prints its
+   `OAUTH_CLIENT_ID=` line. Copy that line into `.env` - the client ID is
+   `druxt_app` unless `OAUTH_CLIENT_ID` was already set.
 
 3. `npm run dev` as above. The DDEV backend is never auto-started or
    auto-stopped from the npm scripts.
@@ -144,9 +145,10 @@ Then:
    lando druxt-add-consumer
    ```
 
-   `druxt-add-consumer` prints `OAUTH_CLIENT_ID=...` - copy it into
-   `.env`. Both commands run the same install steps as their DDEV
-   counterparts.
+   `druxt-add-consumer` creates the consumer and prints its
+   `OAUTH_CLIENT_ID=` line. Copy that line into `.env` - the client ID is
+   `druxt_app` unless `OAUTH_CLIENT_ID` was already set.
+   Both commands run the same install steps as their DDEV counterparts.
 
 3. `npm run dev` as above. `npm run drush -- <command>` is proxied
    through `lando drush`.
