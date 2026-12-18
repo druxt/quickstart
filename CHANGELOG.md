@@ -32,6 +32,7 @@ While it does, the usual 0.x reading applies:
 
 ### Fixed
 
+- A missing path answers 404, not 200 with an error page, and the page title is in the server's HTML.
 - `npm run build` works on Node 17 or newer, as the other scripts already do.
 - `npm run start` builds again after a failed build, instead of stopping with
   `No build files found`.
