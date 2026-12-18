@@ -32,6 +32,20 @@ $client_id = getenv("OAUTH_CLIENT_ID");
 if ($client_id === FALSE || $client_id === "") {
   $client_id = "druxt_app";
 }
+
+// The client ID is fixed, and consumers puts a unique constraint on it, so
+// a second run would fail validation with "A consumer with Client ID ...
+// already exists". Report the consumer that is already there instead,
+// unchanged: it may have been edited since, and the ID is all .env needs.
+$existing = \Drupal::entityTypeManager()->getStorage("consumer")
+  ->loadByProperties(["client_id" => $client_id]);
+if ($existing) {
+  $consumer = reset($existing);
+  echo "\nA consumer with this client ID already exists (\"" . $consumer->label() . "\", ID " . $consumer->id() . "). Nothing was created.\n";
+  echo "\nOAUTH_CLIENT_ID=" . $consumer->getClientId() . "\n\n";
+  return;
+}
+
 $consumer = \Drupal\consumers\Entity\Consumer::create([
   "owner_id"     => 1,
   // client_id, not uuid: simple_oauth 6 looks consumers up by this field,
