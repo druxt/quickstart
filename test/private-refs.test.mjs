@@ -20,6 +20,7 @@ import {
   findPrivateRefs,
   lintPrivateRefs,
   main,
+  mappedToIpv4,
   trackedFiles,
 } from '../scripts/lint-private-refs.mjs'
 
@@ -47,6 +48,9 @@ const PRIVATE = [
   // one named a private endpoint that every pattern read as public.
   'https://[::ffff:10.0.0.8]/x',
   'https://[::ffff:0a00:0008]/x',
+  // Trailing zero groups compressed. The bracket's contents used to lose the
+  // final `::` as if it were sentence punctuation, which left seven groups.
+  'https://[0:0:0:0:0:ffff:a01::]/x',
 ]
 
 /** Hosts this project genuinely uses, which must never be flagged. */
@@ -98,10 +102,41 @@ describe('findPrivateRefs', () => {
     assert.deepEqual(findPrivateRefs('node@16.20.1 yarn@1.22.22 @druxt/dui@0.1.0'), [])
   })
 
+  // Neither is an address. Both used to throw a RangeError out of the zero
+  // fill, and one malformed literal in any tracked file ended the run.
+  it('reads a malformed IPv6 literal as a host, without throwing', () => {
+    assert.deepEqual(findPrivateRefs('https://[1:2:3:4:5:6:7:8::9]/x'), [])
+    assert.deepEqual(findPrivateRefs('https://[::ffff:10.0.0.8::1]/x'), [])
+    assert.deepEqual(findPrivateRefs('https://[1:2:3:4:5:6:7:8::9]/x https://gitlab.local/y'), [
+      { line: 1, host: 'gitlab.local' },
+    ])
+  })
+
+  it('still strips sentence punctuation from a bare host', () => {
+    assert.deepEqual(findPrivateRefs('See https://gitlab.local.'), [
+      { line: 1, host: 'gitlab.local' },
+    ])
+  })
+
   it('reports a host once when both patterns match it', () => {
     assert.deepEqual(findPrivateRefs('https://user@192.168.1.1:8080/path'), [
       { line: 1, host: '192.168.1.1' },
     ])
+  })
+})
+
+describe('mappedToIpv4', () => {
+  it('expands a trailing compressed run', () => {
+    assert.equal(mappedToIpv4('0:0:0:0:0:ffff:a01::'), '10.1.0.0')
+  })
+
+  it('returns a literal whose :: has no room for a zero group unchanged', () => {
+    assert.equal(mappedToIpv4('1:2:3:4:5:6:7:8::9'), '1:2:3:4:5:6:7:8::9')
+    assert.equal(mappedToIpv4('1:2:3:4:5:6:7::8'), '1:2:3:4:5:6:7::8')
+  })
+
+  it('returns a literal with more than one :: unchanged', () => {
+    assert.equal(mappedToIpv4('::ffff::a00:8'), '::ffff::a00:8')
   })
 })
 

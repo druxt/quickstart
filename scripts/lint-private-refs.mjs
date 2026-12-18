@@ -74,11 +74,17 @@ export function mappedToIpv4(host) {
     [((+a << 8) | +b).toString(16), ((+c << 8) | +d).toString(16)].join(':')
   )
 
-  const [head, tail] = text.split('::')
+  // At most one `::`, and it has to stand for at least one zero group. A
+  // literal that breaks either rule is not an address, so it is returned as
+  // given rather than left to throw from Array() and end the whole run.
+  const parts = text.split('::')
+  if (parts.length > 2) return host
+  const [head, tail] = parts
   const left = head ? head.split(':') : []
   const right = tail === undefined ? [] : tail ? tail.split(':') : []
-  const groups =
-    tail === undefined ? left : left.concat(Array(8 - left.length - right.length).fill('0'), right)
+  const fill = 8 - left.length - right.length
+  if (tail !== undefined && fill < 1) return host
+  const groups = tail === undefined ? left : left.concat(Array(fill).fill('0'), right)
 
   if (groups.length !== 8 || groups.some((g) => !/^[0-9a-f]{1,4}$/i.test(g))) {
     return host
@@ -99,7 +105,13 @@ export function findPrivateRefs(text) {
     const seen = new Set()
     for (const pattern of [URL_HOST, SCP_HOST]) {
       for (const match of line.matchAll(pattern)) {
-        const host = mappedToIpv4(match[1].replace(/^\[|\]$/g, '').replace(/[.:]+$/, ''))
+        // Trailing punctuation is sentence punctuation on a bare host. Inside
+        // brackets it belongs to the address: `[0:0:0:0:0:ffff:a01::]` ends in
+        // a compressed run of zero groups, and stripping it hid the mapping.
+        const raw = match[1]
+        const host = raw.startsWith('[')
+          ? mappedToIpv4(raw.slice(1, -1))
+          : mappedToIpv4(raw.replace(/[.:]+$/, ''))
         if (seen.has(host)) {
           continue
         }
