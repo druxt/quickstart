@@ -22,6 +22,7 @@ import {
   buildMatchesAuth,
   ensureOauthClientId,
   oauthClientId,
+  parseEnv,
   firstFreePort,
   foreground,
   foregroundNpm,
@@ -133,6 +134,39 @@ describe('readEnv', () => {
     // ENV_FILE is resolved from the repo root, so this asserts the shape
     // rather than the contents.
     assert.equal(typeof readEnv(), 'object')
+  })
+})
+
+describe('parseEnv', () => {
+  // Each case is what dotenv 17 hands Nuxt for the same line. Where the two
+  // disagreed, `npm run start` compared a client ID the build never saw and
+  // rebuilt on every start.
+  const CASES = [
+    ['OAUTH_CLIENT_ID=druxt_app', 'druxt_app'],
+    ['OAUTH_CLIENT_ID=druxt_app # production', 'druxt_app'],
+    ['OAUTH_CLIENT_ID=druxt_app#production', 'druxt_app'],
+    ['OAUTH_CLIENT_ID=   druxt_app   ', 'druxt_app'],
+    ['OAUTH_CLIENT_ID= # nothing yet', ''],
+    ['OAUTH_CLIENT_ID=', ''],
+    ['OAUTH_CLIENT_ID="druxt # app" # production', 'druxt # app'],
+    ["OAUTH_CLIENT_ID='druxt_app' # production", 'druxt_app'],
+    ['OAUTH_CLIENT_ID="line\\none"', 'line\none'],
+    ["OAUTH_CLIENT_ID='line\\none'", 'line\\none'],
+    ['export OAUTH_CLIENT_ID=druxt_app', 'druxt_app'],
+    ['OAUTH_CLIENT_ID="unterminated', '"unterminated'],
+    ["OAUTH_CLIENT_ID='druxt''app'", "druxt''app"],
+  ]
+
+  for (const [line, expected] of CASES) {
+    it(`reads ${line} as ${JSON.stringify(expected)}`, () => {
+      assert.deepEqual(parseEnv(`${line}\n`), { OAUTH_CLIENT_ID: expected })
+    })
+  }
+
+  it('skips comment lines and blank lines', () => {
+    assert.deepEqual(parseEnv('# BASE_URL=http://x\n\nBASE_URL=http://localhost:8888\r\n'), {
+      BASE_URL: 'http://localhost:8888',
+    })
   })
 })
 

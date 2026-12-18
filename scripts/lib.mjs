@@ -132,12 +132,30 @@ export function readEnv() {
   } catch {
     return {}
   }
+  return parseEnv(contents)
+}
 
+/**
+ * Parse .env text the way dotenv does for a single-line value, since
+ * dotenv is what hands these values to Nuxt. An unquoted value ends at the
+ * first `#`, so `OAUTH_CLIENT_ID=druxt_app # production` is `druxt_app`;
+ * a quoted value keeps its `#` and loses only the quotes and anything
+ * after the closing one. Reading the comment as part of the value made
+ * `npm run start` see a client ID the build never had, and rebuild every
+ * time.
+ */
+export function parseEnv(contents) {
   const env = {}
   for (const line of contents.split(/\r?\n/)) {
-    const match = line.match(/^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*?)\s*$/)
+    const match = line.match(/^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$/)
     if (!match) continue
-    env[match[1]] = match[2].replace(/^(['"])(.*)\1$/, '$2')
+    // A quoted value counts only when nothing but a comment follows it;
+    // otherwise, as in dotenv, the line is read as unquoted.
+    const quoted = match[2].match(/^(['"`])(?:\\\1|(?!\1).)*\1(?=\s*(?:#.*)?$)/)
+    const value = (quoted ? quoted[0] : match[2].replace(/#.*$/, '')).trim()
+    const unquoted = value.replace(/^(['"`])(.*)\1$/, '$2')
+    env[match[1]] =
+      value[0] === '"' ? unquoted.replace(/\\n/g, '\n').replace(/\\r/g, '\r') : unquoted
   }
   return env
 }
