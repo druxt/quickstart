@@ -24,4 +24,18 @@ describe('the Olivero site wrapper', () => {
     expect(wrapper.find('.region--content').text()).toBe('The content region')
     expect(wrapper.find('.region--social').text()).toBe('Feed')
   })
+
+  test('leaves out the default slot when there are regions but no content region', () => {
+    // DruxtSite fills the default slot with every region whenever regions exist.
+    const wrapper = mount(Olivero, {
+      propsData: { regions: ['content_above', 'social'] },
+      scopedSlots: {
+        default: '<p class="page">Every region</p>',
+        content_above: '<p class="page">The content above region</p>',
+        social: '<p>Feed</p>',
+      },
+    })
+    expect(wrapper.findAll('.page')).toHaveLength(1)
+    expect(wrapper.find('.region--content-above').text()).toBe('The content above region')
+  })
 })

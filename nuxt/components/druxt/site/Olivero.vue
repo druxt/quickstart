@@ -36,8 +36,9 @@
           <slot name="content" />
         </div>
         <!-- With no block regions, DruxtSite passes the page itself in the
-             default slot. -->
-        <slot v-else />
+             default slot. With regions, the default slot holds every region
+             again, and the named slots already render them. -->
+        <slot v-else-if="!regions.length" />
         <aside v-if="$scopedSlots.sidebar" class="region region--sidebar">
           <slot name="sidebar" />
         </aside>
