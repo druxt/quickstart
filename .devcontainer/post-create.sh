@@ -69,6 +69,13 @@ echo "==> Generating the English locales hosts commonly send over SSH"
 sudo apt-get install -y locales > /dev/null
 sudo sed -i -E 's/^# (en_(AU|CA|GB|IE|NZ|US)\.UTF-8 UTF-8)/\1/' /etc/locale.gen
 sudo locale-gen > /dev/null
+# macOS Terminal sends LC_CTYPE=UTF-8, a bare codeset with no locale behind
+# it on Linux. Bash checks LC_CTYPE as it starts, before ~/.bashrc can run
+# shell-init.sh, so that warning can only be prevented by a locale of that
+# name. This is C.UTF-8 under the name macOS uses. It is written as a
+# directory, not into the archive, because locale-gen deletes the archive
+# each time it runs.
+sudo localedef --no-archive -i C -f UTF-8 /usr/lib/locale/UTF-8
 
 echo "==> Installing the shell locale fallback and welcome"
 # Sourced from ~/.bashrc rather than run once here, so every new terminal
