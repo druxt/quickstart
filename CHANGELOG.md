@@ -32,6 +32,7 @@ While it does, the usual 0.x reading applies:
 
 ### Fixed
 
+- The Olivero wrapper renders the social region, so the RSS block shows again: it read a `social_bar` slot, and Olivero's region is `social`. It also renders the page itself when DruxtSite has no block regions.
 - A missing path answers 404, not 200 with an error page, and the page title is in the server's HTML.
 - `npm run build` works on Node 17 or newer, as the other scripts already do.
 - `npm run start` builds again after a failed build, instead of stopping with
