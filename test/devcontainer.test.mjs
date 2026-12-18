@@ -7,7 +7,9 @@
  */
 
 import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
+import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, it } from 'node:test'
@@ -67,6 +69,86 @@ describe('devcontainer', () => {
     // and a container that picked 8889 would forward the wrong one.
     assert.equal(config.containerEnv.WEBSERVER_PORT, '8888')
     assert.ok(config.forwardPorts.includes(8888))
+  })
+})
+
+describe('shell-init locale fallback', () => {
+  const LOCALE_VARS = ['LANG', 'LC_ALL', 'LC_CTYPE', 'LC_TIME']
+
+  /**
+   * Source shell-init.sh with only `vars` set and report the locale
+   * variables it leaves. `locale -a` is a stub listing what a fresh image
+   * generates, so the result does not depend on the machine running this.
+   */
+  function sourceWith(vars) {
+    const bin = fs.mkdtempSync(path.join(os.tmpdir(), 'druxt-locale-'))
+    try {
+      fs.writeFileSync(
+        path.join(bin, 'locale'),
+        '#!/bin/sh\nprintf "C\\nC.utf8\\nPOSIX\\nen_US.utf8\\nen_AU.utf8\\n"\n',
+        { mode: 0o755 }
+      )
+      const script = `. .devcontainer/shell-init.sh; for v in ${LOCALE_VARS.join(' ')}; do printf '%s=%s\\n' "$v" "\${!v-<unset>}"; done`
+      const result = spawnSync('bash', ['--noprofile', '--norc', '-c', script], {
+        cwd: REPO,
+        env: { PATH: `${bin}:/usr/bin:/bin`, ...vars },
+        encoding: 'utf8',
+      })
+      assert.equal(result.status, 0, result.stderr)
+      return Object.fromEntries(
+        result.stdout
+          .trim()
+          .split('\n')
+          .map((line) => line.split('='))
+      )
+    } finally {
+      fs.rmSync(bin, { recursive: true, force: true })
+    }
+  }
+
+  it('leaves a supported locale alone', () => {
+    assert.deepEqual(sourceWith({ LANG: 'en_US.UTF-8', LC_TIME: 'en_AU.UTF-8' }), {
+      LANG: 'en_US.UTF-8',
+      LC_ALL: '<unset>',
+      LC_CTYPE: '<unset>',
+      LC_TIME: 'en_AU.UTF-8',
+    })
+  })
+
+  it("replaces macOS's bare LC_CTYPE=UTF-8 when LANG is unset", () => {
+    assert.deepEqual(sourceWith({ LC_CTYPE: 'UTF-8' }), {
+      LANG: 'C.UTF-8',
+      LC_ALL: '<unset>',
+      LC_CTYPE: '<unset>',
+      LC_TIME: '<unset>',
+    })
+  })
+
+  it('keeps a supported LC_ALL when LANG is not supported', () => {
+    assert.deepEqual(sourceWith({ LANG: 'zz_ZZ.UTF-8', LC_ALL: 'en_US.UTF-8' }), {
+      LANG: 'C.UTF-8',
+      LC_ALL: 'en_US.UTF-8',
+      LC_CTYPE: '<unset>',
+      LC_TIME: '<unset>',
+    })
+  })
+
+  it('drops an unsupported override and keeps a supported LANG', () => {
+    assert.deepEqual(sourceWith({ LANG: 'en_AU.UTF-8', LC_TIME: 'de_DE.UTF-8' }), {
+      LANG: 'en_AU.UTF-8',
+      LC_ALL: '<unset>',
+      LC_CTYPE: '<unset>',
+      LC_TIME: '<unset>',
+    })
+  })
+
+  it('sets nothing when the host sends no locale', () => {
+    assert.deepEqual(sourceWith({}), {
+      LANG: '<unset>',
+      LC_ALL: '<unset>',
+      LC_CTYPE: '<unset>',
+      LC_TIME: '<unset>',
+    })
   })
 })
 
