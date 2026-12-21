@@ -26,7 +26,12 @@ While it does, the usual 0.x reading applies:
 
 - Drupal core 11.4.11, and Simple OAuth 6.1.3 for SA-CONTRIB-2026-242.
 - Simple OAuth 6.1.4 for SA-CONTRIB-2026-296, a critical access bypass, and
-  Drupal core 11.4.12 for the Symfony advisories it carries the fixes for.
+  Drupal core 11.4.15, for the Symfony advisories it carries the fixes for and
+  core's own advisories of 26 November 2026: incorrectly configured access
+  control, and a site takeover through the installer.
+- JSON:API Resources 1.10.0 for SA-CONTRIB-2026-0417, a critical information
+  disclosure, with composer/installers 2.4.0, vlucas/phpdotenv 5.8.1 and
+  lcobucci/jwt 5.6.2 for their own advisories.
 - Saving a consumer with automatic authorization now needs the new
   `Administer consumer access settings` permission. Grant it only to trusted
   roles. See the [advisory](https://www.drupal.org/sa-contrib-2026-296).
