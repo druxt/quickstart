@@ -120,19 +120,27 @@ jobs:
           imageTag: ${{ needs.target.outputs.tag }}-${{ matrix.arch }}
           cacheFrom: ${{ env.IMAGE }}:${{ needs.target.outputs.tag }}-${{ matrix.arch }}
           push: ${{ needs.target.outputs.publish == 'true' && 'always' || 'never' }}
+          # Each check prints what it found, so a failure names itself
+          # instead of ending the job with a bare exit code.
           runCmd: |
-            set -e
-            node --version | grep -q '^v16\.18\.1$'
-            php -r "exit(version_compare(PHP_VERSION, '8.4', '>=') && version_compare(PHP_VERSION, '8.5', '<') ? 0 : 1);"
-            php -r "exit(extension_loaded('gd') && extension_loaded('pdo_sqlite') && extension_loaded('sodium') ? 0 : 1);"
-            php -r "exit(ini_get('xdebug.mode') === 'off' ? 0 : 1);"
-            composer --version
-            mise --version
-            gh --version
-            sqlite3 --version
-            python3 -c 'import setuptools'
-            locale -a | grep -qi '^en_AU\.utf-\?8$'
-            test -d /usr/lib/locale/UTF-8
+            set -eu
+            check() {
+              if eval "$2"; then echo "ok: $1"; else echo "FAILED: $1" >&2; exit 1; fi
+            }
+            echo "node $(node --version), $(php -r 'echo "PHP ", PHP_VERSION;')"
+            echo "xdebug.mode=$(php -r 'var_export(ini_get("xdebug.mode"));')"
+            php --ini | sed -n 's/^Scan.*: *//p; s/^Additional .ini files parsed: *//p'
+            check 'Node is 16.18.1' "node --version | grep -q '^v16\\.18\\.1\$'"
+            check 'PHP is 8.4' "php -r 'exit(version_compare(PHP_VERSION, \"8.4\", \">=\") && version_compare(PHP_VERSION, \"8.5\", \"<\") ? 0 : 1);'"
+            check 'gd, pdo_sqlite and sodium load' "php -r 'exit(extension_loaded(\"gd\") && extension_loaded(\"pdo_sqlite\") && extension_loaded(\"sodium\") ? 0 : 1);'"
+            check 'Xdebug is off' "php -r 'exit(ini_get(\"xdebug.mode\") === \"off\" ? 0 : 1);'"
+            check 'composer runs' 'composer --version'
+            check 'mise runs' 'mise --version'
+            check 'gh runs' 'gh --version'
+            check 'sqlite3 runs' 'sqlite3 --version'
+            check 'python3 has setuptools' "python3 -c 'import setuptools'"
+            check 'en_AU.UTF-8 is generated' "locale -a | grep -qi '^en_AU\\.utf-\\?8\$'"
+            check 'the bare UTF-8 locale exists' 'test -d /usr/lib/locale/UTF-8'
 
   # One tag for both architectures, so the dev container names a single image
   # and each machine pulls its own.
