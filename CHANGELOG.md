@@ -17,13 +17,19 @@ While it does, the usual 0.x reading applies:
 
 ## [Unreleased]
 
+### Added
+
+- AI tools connect to the read-only Druxt docs server, through `AGENTS.md` and each
+  tool's MCP config.
+
 ### Security
 
 - Drupal core 11.4.11, and Simple OAuth 6.1.3 for SA-CONTRIB-2026-242.
 
 ### Changed
 
-- The latest Druxt: `druxt` 0.25.1 and `drupal/druxt` 1.3.1, without the `decoupled_router` hold or the local patch, which 1.3.1 no longer needs.
+- The latest Druxt: `druxt` 0.25.2, `druxt-site` 0.15.2 and `drupal/druxt` 1.3.1, without the `decoupled_router` hold or the local patch, which 1.3.1 no longer needs. `axios` is now a direct dependency at `^0.35.0`, the lowest version `druxt` 0.25.2 accepts.
+- The Olivero wrapper takes its props from `DruxtSiteMixin`, which `druxt-site` 0.15.2 lets client-side code import ([druxt.js#545](https://github.com/druxt/druxt.js/issues/545)).
 
 ### Fixed
 
@@ -39,6 +45,8 @@ While it does, the usual 0.x reading applies:
   runs the same script, and needs Node.
 - Two setups that find the same crashed setup's lock no longer both run:
   the slower one used to delete the lock the faster one had just taken.
+- The Olivero wrapper renders the social region, so the RSS block shows again: it read a `social_bar` slot, and Olivero's region is `social`. It also renders the page itself when DruxtSite has no block regions.
+- A missing path answers 404, not 200 with an error page, and the page title is in the server's HTML.
 - `npm run build` works on Node 17 or newer, as the other scripts already do.
 - `npm run start` builds again after a failed build, instead of stopping with
   `No build files found`.
