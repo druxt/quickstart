@@ -35,6 +35,10 @@
         <div v-if="$scopedSlots.content" class="region region--content">
           <slot name="content" />
         </div>
+        <!-- With no block regions, DruxtSite passes the page itself in the
+             default slot. With regions, the default slot holds every region
+             again, and the named slots already render them. -->
+        <slot v-else-if="!regions.length" />
         <aside v-if="$scopedSlots.sidebar" class="region region--sidebar">
           <slot name="sidebar" />
         </aside>
@@ -42,8 +46,8 @@
       <div v-if="$scopedSlots.content_below" class="region region--content-below">
         <slot name="content_below" />
       </div>
-      <div v-if="$scopedSlots.social_bar" class="region region--social-bar">
-        <slot name="social_bar" />
+      <div v-if="$scopedSlots.social" class="region region--social">
+        <slot name="social" />
       </div>
     </main>
     <footer>
@@ -58,50 +62,9 @@
 </template>
 
 <script>
-// @TODO - https://github.com/druxt/druxt.js/issues/545 
-// import { DruxtSiteMixin } from 'druxt-site'
+import { DruxtSiteMixin } from 'druxt-site'
+
 export default {
-  // mixins: [DruxtSiteMixin]
-  props: {
-    /**
-     * The JSON:API resource language code.
-     *
-     * @type {string}
-     */
-    langcode: {
-      type: String,
-      default: undefined,
-    },
-
-    /**
-     * DruxtBlockRegion propsData for regions.
-     *
-     * @return {object}
-     */
-    props: {
-      type: Object,
-      default: () => ({}),
-    },
-
-    /**
-     * The Block region names.
-     *
-     * @type {string[]},
-     */
-     regions: {
-      type: Array,
-      default: () => ([])
-    },
-
-    /**
-     * The Drupal theme ID.
-     *
-     * @type {string}
-     */
-    theme: {
-      type: String,
-      required: true,
-    },
-  },
+  mixins: [DruxtSiteMixin],
 }
 </script>

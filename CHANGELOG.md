@@ -28,11 +28,13 @@ While it does, the usual 0.x reading applies:
 
 ### Changed
 
-- The latest Druxt: `druxt` 0.25.1 and `drupal/druxt` 1.3.1, without the `decoupled_router` hold or the local patch, which 1.3.1 no longer needs.
+- The latest Druxt: `druxt` 0.25.2, `druxt-site` 0.15.2 and `drupal/druxt` 1.3.1, without the `decoupled_router` hold or the local patch, which 1.3.1 no longer needs. `axios` is now a direct dependency at `^0.35.0`, the lowest version `druxt` 0.25.2 accepts.
+- The Olivero wrapper takes its props from `DruxtSiteMixin`, which `druxt-site` 0.15.2 lets client-side code import ([druxt.js#545](https://github.com/druxt/druxt.js/issues/545)).
 - The Quickstart command downloads the `0.x` branch, which follows Druxt 0.x, instead of `develop`.
 
 ### Fixed
 
+- The Olivero wrapper renders the social region, so the RSS block shows again: it read a `social_bar` slot, and Olivero's region is `social`. It also renders the page itself when DruxtSite has no block regions.
 - A missing path answers 404, not 200 with an error page, and the page title is in the server's HTML.
 - `npm run build` works on Node 17 or newer, as the other scripts already do.
 - `npm run start` builds again after a failed build, instead of stopping with
