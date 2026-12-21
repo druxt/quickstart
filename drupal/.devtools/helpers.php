@@ -386,6 +386,22 @@ function command_must_exist(string $command): void {
 }
 
 /**
+ * Delete the SQLite database and the files SQLite keeps beside it.
+ *
+ * Drupal runs SQLite in WAL mode. A -wal file left behind is applied to the
+ * next database created at the same path, and corrupts it: drush then fails
+ * with "database disk image is malformed".
+ */
+function remove_database(string $db_file): void {
+  foreach (['', '-wal', '-shm', '-journal'] as $suffix) {
+    $file = $db_file . $suffix;
+    if (file_exists($file) && !@unlink($file)) {
+      FAIL('Could not delete %s.', $file);
+    }
+  }
+}
+
+/**
  * Run a command via passthru, failing if exit code is non-zero.
  */
 function passthru_or_fail(string $cmd, string $format = '', string|int|float ...$args): void {

@@ -140,3 +140,4 @@ drupal/keys/
 # CI - never committed, see .vale.ini.
 /styles/
 .setup.lock/
+.setup.lock.reclaim/

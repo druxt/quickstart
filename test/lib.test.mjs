@@ -12,9 +12,9 @@ import net from 'node:net'
 import os from 'node:os'
 import path from 'node:path'
 import { after, before, describe, it } from 'node:test'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import {
-  acquireSetupLock,
   backendInfo,
   backendIsProvisionedHere,
   ddevProjectHost,
@@ -32,12 +32,8 @@ import {
   portIsRegistered,
   printCommands,
   readEnv,
-  releaseSetupLock,
   run,
   runNpm,
-  SETUP_LOCK_DIR,
-  setupLockContentionMessage,
-  setupLockInfo,
   toolAvailable,
   waitForPort,
 } from '../scripts/lib.mjs'
@@ -135,6 +131,38 @@ describe('readEnv', () => {
 })
 
 describe('the setup lock', () => {
+  // Against a throwaway copy of scripts/, never this checkout's own
+  // .setup.lock: a setup running here would have its live lock cleared.
+  const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+  let workspace
+  let acquireSetupLock
+  let clearStaleSetupLock
+  let releaseSetupLock
+  let SETUP_LOCK_DIR
+  let setupLockContentionMessage
+  let setupLockInfo
+
+  before(async () => {
+    workspace = fs.mkdtempSync(path.join(os.tmpdir(), 'druxt-lock-'))
+    fs.cpSync(path.join(repo, 'scripts'), path.join(workspace, 'scripts'), { recursive: true })
+    ;({
+      acquireSetupLock,
+      clearStaleSetupLock,
+      releaseSetupLock,
+      SETUP_LOCK_DIR,
+      setupLockContentionMessage,
+      setupLockInfo,
+    } = await import(pathToFileURL(path.join(workspace, 'scripts', 'lib.mjs')).href))
+  })
+
+  after(() => {
+    fs.rmSync(workspace, { recursive: true, force: true })
+  })
+
+  it('lives in the copy, not in this checkout', () => {
+    assert.equal(SETUP_LOCK_DIR, path.join(workspace, '.setup.lock'))
+  })
+
   it('is exclusive, and releases cleanly', () => {
     assert.equal(setupLockInfo(), null, 'no lock at rest')
     assert.equal(acquireSetupLock(), true, 'first acquire wins')
@@ -162,6 +190,60 @@ describe('the setup lock', () => {
     )
     assert.equal(setupLockInfo(), null, 'a dead owner means stale')
     assert.equal(fs.existsSync(SETUP_LOCK_DIR), false, 'and the debris is gone')
+  })
+
+  it('leaves a lock taken after it saw the stale one', () => {
+    // Two setups find the same dead owner. The faster one clears it and
+    // takes the lock; the slower one must not then delete that live lock.
+    const stale = { pid: 0x7fffffff, startedAt: Date.now() - 1000 }
+    const live = { pid: process.ppid, startedAt: Date.now() }
+    fs.mkdirSync(SETUP_LOCK_DIR, { recursive: true })
+    fs.writeFileSync(path.join(SETUP_LOCK_DIR, 'lock.json'), JSON.stringify(live))
+    try {
+      clearStaleSetupLock(stale)
+      assert.deepEqual(setupLockInfo(), live, 'the faster setup still holds it')
+      assert.equal(fs.existsSync(`${SETUP_LOCK_DIR}.reclaim`), false, 'and the reclaim is released')
+    } finally {
+      fs.rmSync(SETUP_LOCK_DIR, { recursive: true, force: true })
+    }
+  })
+
+  it('waits while another setup is reclaiming', () => {
+    const stale = { pid: 0x7fffffff, startedAt: Date.now() }
+    fs.mkdirSync(SETUP_LOCK_DIR, { recursive: true })
+    fs.writeFileSync(path.join(SETUP_LOCK_DIR, 'lock.json'), JSON.stringify(stale))
+    fs.mkdirSync(`${SETUP_LOCK_DIR}.reclaim`)
+    try {
+      clearStaleSetupLock(stale)
+      assert.equal(fs.existsSync(SETUP_LOCK_DIR), true, 'the other reclaimer decides')
+    } finally {
+      fs.rmSync(SETUP_LOCK_DIR, { recursive: true, force: true })
+      fs.rmSync(`${SETUP_LOCK_DIR}.reclaim`, { recursive: true, force: true })
+    }
+  })
+
+  it('stops listening for exit once released', () => {
+    const before = process.listenerCount('exit')
+    acquireSetupLock()
+    assert.equal(process.listenerCount('exit'), before + 1)
+    releaseSetupLock()
+    assert.equal(process.listenerCount('exit'), before)
+  })
+
+  it('never removes a lock another setup took after it released', () => {
+    // A second setup can take the lock between this one's release and its
+    // exit, and this one's exit must not delete that live lock.
+    acquireSetupLock()
+    releaseSetupLock()
+    fs.mkdirSync(SETUP_LOCK_DIR, { recursive: true })
+    const other = { pid: process.ppid, startedAt: Date.now() }
+    fs.writeFileSync(path.join(SETUP_LOCK_DIR, 'lock.json'), JSON.stringify(other))
+    try {
+      releaseSetupLock()
+      assert.deepEqual(setupLockInfo(), other, 'the other setup still holds it')
+    } finally {
+      fs.rmSync(SETUP_LOCK_DIR, { recursive: true, force: true })
+    }
   })
 
   it('treats a lock it cannot read as held', () => {

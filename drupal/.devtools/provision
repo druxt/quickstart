@@ -66,9 +66,10 @@ elseif (!str_contains($settings_contents, $active_include)) {
 PASS('settings.php includes settings.local.php.');
 
 TASK('Configuring the SQLite database at %s.', $db_file);
-if (file_exists($db_file)) {
-  unlink($db_file);
-}
+// A running backend holds the old database open, and would keep writing to
+// it while the new one is installed at the same path.
+stop_webserver(resolve_webserver(FALSE, FALSE)['port']);
+remove_database($db_file);
 // var_export() so a path containing quotes stays valid PHP.
 $db_file_php = var_export($db_file, TRUE);
 file_put_contents('web/sites/default/settings.local.php', sprintf(
