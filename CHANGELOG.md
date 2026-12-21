@@ -31,6 +31,15 @@ While it does, the usual 0.x reading applies:
 - The latest Druxt: `druxt` 0.25.2, `druxt-site` 0.15.2 and `drupal/druxt` 1.3.1, without the `decoupled_router` hold or the local patch, which 1.3.1 no longer needs. `axios` is now a direct dependency at `^0.35.0`, the lowest version `druxt` 0.25.2 accepts.
 - The Olivero wrapper takes its props from `DruxtSiteMixin`, which `druxt-site` 0.15.2 lets client-side code import ([druxt.js#545](https://github.com/druxt/druxt.js/issues/545)).
 - The Quickstart command downloads the `0.x` branch, which follows Druxt 0.x, instead of `develop`.
+- `/user/login` is `druxt-auth`'s sign-in form, which signs a visitor in on
+  the site instead of sending them to Drupal's login and consent pages.
+  The quickstart's own redirect page is gone, and the OAuth consumer now
+  authorizes the frontend automatically. On a site set up before this,
+  edit the Druxt consumer at `/admin/config/services/consumer` and tick
+  **Automatic authorization**, then give signed-in accounts the two
+  permissions a new setup grants, without which only the admin can sign
+  in. Run this, or the same through `ddev drush`:
+  `npm run drush -- role:perm:add authenticated "grant simple_oauth codes,access druxt resources"`
 
 ### Fixed
 
