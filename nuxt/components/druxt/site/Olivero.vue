@@ -62,50 +62,9 @@
 </template>
 
 <script>
-// @TODO - https://github.com/druxt/druxt.js/issues/545
-// import { DruxtSiteMixin } from 'druxt-site'
+import { DruxtSiteMixin } from 'druxt-site'
+
 export default {
-  // mixins: [DruxtSiteMixin]
-  props: {
-    /**
-     * The JSON:API resource language code.
-     *
-     * @type {string}
-     */
-    langcode: {
-      type: String,
-      default: undefined,
-    },
-
-    /**
-     * DruxtBlockRegion propsData for regions.
-     *
-     * @return {object}
-     */
-    props: {
-      type: Object,
-      default: () => ({}),
-    },
-
-    /**
-     * The Block region names.
-     *
-     * @type {string[]},
-     */
-    regions: {
-      type: Array,
-      default: () => ([])
-    },
-
-    /**
-     * The Drupal theme ID.
-     *
-     * @type {string}
-     */
-    theme: {
-      type: String,
-      required: true,
-    },
-  },
+  mixins: [DruxtSiteMixin],
 }
 </script>
