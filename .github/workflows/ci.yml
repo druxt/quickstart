@@ -99,7 +99,7 @@ jobs:
       - name: yamllint
         run: |
           pip install yamllint -q
-          yamllint -d "{extends: default, rules: {line-length: {max: 200, level: warning}}}" .gitlab-ci.yml .github/workflows/ci.yml
+          yamllint -d "{extends: default, rules: {line-length: {max: 200, level: warning}}}" .gitlab-ci.yml .github/workflows/ci.yml .github/workflows/devcontainer.yml
 
       # Prose-quality lint for README.md - see .vale.ini for scoping/exceptions.
       - name: Install Vale

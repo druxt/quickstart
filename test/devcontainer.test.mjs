@@ -22,53 +22,116 @@ function readJsonc(file) {
   return JSON.parse(raw.replace(/^\s*\/\/.*$/gm, ''))
 }
 
+/** The mise checks apply wherever mise is installed from a feature. */
+function describeMiseFeature(file) {
+  describe(`${file} mise feature`, () => {
+    const features = readJsonc(file).features || {}
+
+    it('installs mise without asking for the latest release of the repo', () => {
+      // The mise feature resolves "latest" across every release in
+      // jdx/mise, which now includes a separate vfox-* line. It picked
+      // vfox-v2026.8.15, found no mise binary, and every build failed.
+      assert.equal(
+        features['ghcr.io/devcontainers-extra/features/mise:1'],
+        undefined,
+        'the mise feature has no tag filter - use gh-release directly'
+      )
+    })
+
+    it('filters mise release tags to mise itself', () => {
+      const release = features['ghcr.io/devcontainers-extra/features/gh-release:1']
+      assert.ok(release, 'mise is installed through gh-release')
+      assert.equal(release.repo, 'jdx/mise')
+      assert.equal(release.binaryNames, 'mise')
+
+      const pattern = new RegExp(release.releaseTagRegex)
+      assert.ok(pattern.test('v2026.8.10'), 'accepts a mise release')
+      assert.ok(!pattern.test('vfox-v2026.8.15'), 'rejects a vfox release')
+      assert.ok(!pattern.test('vfox-v2026.9.0'), 'rejects any vfox release')
+    })
+
+    it('picks exactly one asset from a mise release', () => {
+      // mise publishes the same build four ways, and the resolver refuses
+      // to choose between them: "Too many matches found".
+      const release = features['ghcr.io/devcontainers-extra/features/gh-release:1']
+      const published = [
+        'mise-v2026.8.10-linux-x64',
+        'mise-v2026.8.10-linux-x64.tar.gz',
+        'mise-v2026.8.10-linux-x64.tar.xz',
+        'mise-v2026.8.10-linux-x64.tar.zst',
+      ]
+      const pattern = new RegExp(release.assetRegex)
+      const matched = published.filter((asset) => pattern.test(asset))
+      assert.deepEqual(matched, ['mise-v2026.8.10-linux-x64.tar.gz'])
+    })
+  })
+}
+
+for (const file of ['.devcontainer/devcontainer.json', '.github/.devcontainer/devcontainer.json']) {
+  if ((readJsonc(file).features || {})['ghcr.io/devcontainers-extra/features/gh-release:1']) {
+    describeMiseFeature(file)
+  }
+}
+
 describe('devcontainer', () => {
   const config = readJsonc('.devcontainer/devcontainer.json')
-  const features = config.features || {}
-
-  it('installs mise without asking for the latest release of the repo', () => {
-    // The mise feature resolves "latest" across every release in
-    // jdx/mise, which now includes a separate vfox-* line. It picked
-    // vfox-v2026.8.15, found no mise binary, and every build failed.
-    assert.equal(
-      features['ghcr.io/devcontainers-extra/features/mise:1'],
-      undefined,
-      'the mise feature has no tag filter - use gh-release directly'
-    )
-  })
-
-  it('filters mise release tags to mise itself', () => {
-    const release = features['ghcr.io/devcontainers-extra/features/gh-release:1']
-    assert.ok(release, 'mise is installed through gh-release')
-    assert.equal(release.repo, 'jdx/mise')
-    assert.equal(release.binaryNames, 'mise')
-
-    const pattern = new RegExp(release.releaseTagRegex)
-    assert.ok(pattern.test('v2026.8.10'), 'accepts a mise release')
-    assert.ok(!pattern.test('vfox-v2026.8.15'), 'rejects a vfox release')
-    assert.ok(!pattern.test('vfox-v2026.9.0'), 'rejects any vfox release')
-  })
-
-  it('picks exactly one asset from a mise release', () => {
-    // mise publishes the same build four ways, and the resolver refuses
-    // to choose between them: "Too many matches found".
-    const release = features['ghcr.io/devcontainers-extra/features/gh-release:1']
-    const published = [
-      'mise-v2026.8.10-linux-x64',
-      'mise-v2026.8.10-linux-x64.tar.gz',
-      'mise-v2026.8.10-linux-x64.tar.xz',
-      'mise-v2026.8.10-linux-x64.tar.zst',
-    ]
-    const pattern = new RegExp(release.assetRegex)
-    const matched = published.filter((asset) => pattern.test(asset))
-    assert.deepEqual(matched, ['mise-v2026.8.10-linux-x64.tar.gz'])
-  })
 
   it('pins the backend port so the forwarded port matches', () => {
     // .devtools/start otherwise takes the first free port from 8888 up,
     // and a container that picked 8889 would forward the wrong one.
     assert.equal(config.containerEnv.WEBSERVER_PORT, '8888')
     assert.ok(config.forwardPorts.includes(8888))
+  })
+})
+
+describe('dev container image', () => {
+  const image = readJsonc('.github/.devcontainer/devcontainer.json')
+  const features = image.features || {}
+  const mise = fs.readFileSync(path.join(REPO, 'mise.toml'), 'utf8')
+  const pin = (tool) => mise.match(new RegExp(`^${tool}\\s*=\\s*"([^"]+)"`, 'm'))?.[1]
+
+  it('installs mise from gh-release', () => {
+    assert.ok(features['ghcr.io/devcontainers-extra/features/gh-release:1'])
+  })
+
+  it('builds the Node that mise.toml pins', () => {
+    // The image provides Node and PHP in place of mise, so a pin bumped in
+    // one place and not the other gives the container a different
+    // toolchain from everyone else.
+    assert.equal(features['ghcr.io/devcontainers/features/node:1'].version, pin('node'))
+  })
+
+  it('builds the PHP that mise.toml pins', () => {
+    assert.equal(features['ghcr.io/devcontainers/features/php:1'].version, pin('php'))
+  })
+
+  it('runs the quickstart feature after PHP and the apt packages', () => {
+    assert.ok('./features/quickstart' in features)
+    const feature = JSON.parse(
+      fs.readFileSync(
+        path.join(REPO, '.github/.devcontainer/features/quickstart/devcontainer-feature.json'),
+        'utf8'
+      )
+    )
+    assert.deepEqual(feature.installsAfter.sort(), [
+      'ghcr.io/devcontainers-extra/features/apt-get-packages',
+      'ghcr.io/devcontainers/features/php',
+    ])
+  })
+
+  it('installs the libraries gd is built against', () => {
+    const packages =
+      features['ghcr.io/devcontainers-extra/features/apt-get-packages:1'].packages.split(',')
+    for (const lib of [
+      'libjpeg-dev',
+      'libpng-dev',
+      'libwebp-dev',
+      'libfreetype-dev',
+      'zlib1g-dev',
+      'locales',
+    ]) {
+      assert.ok(packages.includes(lib), `${lib} is installed`)
+    }
   })
 })
 

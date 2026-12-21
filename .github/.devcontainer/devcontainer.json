@@ -1,0 +1,53 @@
+{
+  // The definition of the prebuilt dev container image, which
+  // .github/workflows/devcontainer.yml builds and publishes to
+  // ghcr.io/druxt/quickstart-devcontainer. It holds everything that is the
+  // same for every checkout: the tools, PHP and its extensions, and the
+  // locales. What depends on the checkout, such as `npm install`, stays in
+  // .devcontainer/post-create.sh.
+  //
+  // One image serves every Druxt quickstart, so a change here reaches all of
+  // them. It lives here, not under .devcontainer/, so an editor that opens
+  // the repository finds one dev container, not a choice of two.
+  "name": "Druxt Quickstart dev container image",
+  "image": "mcr.microsoft.com/devcontainers/base:trixie",
+  "features": {
+    // Node and PHP match mise.toml's pins.
+    "ghcr.io/devcontainers/features/node:1": {
+      "version": "16.18.1"
+    },
+    "ghcr.io/devcontainers/features/php:1": {
+      "version": "8.4",
+      "installComposer": true
+    },
+    // Installed through gh-release rather than the mise feature: that
+    // feature asks for the "latest" jdx/mise release and does not expose
+    // a tag filter, and mise now publishes vfox-* releases from the same
+    // repository. The resolver picked vfox-v2026.8.15, found no matching
+    // asset, and every container build failed. The regex keeps us on
+    // mise's own v-tags while still tracking the newest one.
+    "ghcr.io/devcontainers-extra/features/gh-release:1": {
+      "repo": "jdx/mise",
+      "binaryNames": "mise",
+      // mise ships the same build as .tar.gz, .tar.xz, .tar.zst and an
+      // extensionless binary; without this the resolver finds four
+      // matches and refuses to choose. This is the value the mise
+      // feature passes.
+      "assetRegex": ".tar.gz$",
+      "releaseTagRegex": "^v[0-9]+\\.[0-9]+\\.[0-9]+$"
+    },
+    "ghcr.io/devcontainers/features/github-cli:1": {},
+    // python3-setuptools: trixie ships Python 3.13, which dropped the
+    // distutils module, and the node-gyp bundled with Node 16's npm still
+    // imports it. build-essential is node-gyp's compiler. sqlite3 is the
+    // CLI drush reaches for. The image libraries are gd's, and locales is
+    // for the ones the quickstart feature generates.
+    "ghcr.io/devcontainers-extra/features/apt-get-packages:1": {
+      "packages": "python3,python3-setuptools,build-essential,sqlite3,libjpeg-dev,libpng-dev,libwebp-dev,libfreetype-dev,zlib1g-dev,locales"
+    },
+    // The parts no published feature covers: PHP's gd and sodium, Xdebug
+    // off by default, and the locales.
+    "./features/quickstart": {}
+  },
+  "remoteUser": "vscode"
+}

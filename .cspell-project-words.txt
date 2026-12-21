@@ -2,6 +2,7 @@ appserver
 behaviour
 bmewburn
 bootstrapvue
+buildx
 codeset
 commitlint
 cweagans
@@ -9,6 +10,7 @@ davidanson
 dbaeumer
 ddev
 devpod
+distutils
 docroot
 drush
 druxt
@@ -33,6 +35,7 @@ libnotify
 libnss
 libonig
 libsqlite
+libwebp
 libxss
 libxtst
 libzip

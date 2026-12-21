@@ -1,0 +1,10 @@
+{
+  "id": "quickstart",
+  "version": "0.1.0",
+  "name": "Druxt Quickstart dev container extras",
+  "description": "PHP's gd and sodium extensions, Xdebug off by default, and the English locales.",
+  "installsAfter": [
+    "ghcr.io/devcontainers/features/php",
+    "ghcr.io/devcontainers-extra/features/apt-get-packages"
+  ]
+}
