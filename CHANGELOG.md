@@ -36,7 +36,10 @@ While it does, the usual 0.x reading applies:
   The quickstart's own redirect page is gone, and the OAuth consumer now
   authorizes the frontend automatically. On a site set up before this,
   edit the Druxt consumer at `/admin/config/services/consumer` and tick
-  **Automatic authorization**.
+  **Automatic authorization**, then give signed-in accounts the two
+  permissions a new setup grants, without which only the admin can sign
+  in. Run this, or the same through `ddev drush`:
+  `npm run drush -- role:perm:add authenticated "grant simple_oauth codes,access druxt resources"`
 
 ### Fixed
 
