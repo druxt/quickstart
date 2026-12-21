@@ -19,6 +19,7 @@ import { describe, it } from 'node:test'
 import {
   findPrivateRefs,
   lintPrivateRefs,
+  canonicalIpv4,
   main,
   mappedToIpv4,
   trackedFiles,
@@ -118,6 +119,29 @@ describe('findPrivateRefs', () => {
     ])
   })
 
+  // A browser reads every one of these as 10.0.0.1 or 192.168.0.1: WHATWG
+  // URL parsing fills in a shortened address and accepts decimal, hex and
+  // octal parts. Reading only the dotted-quad spelling let them all through.
+  it('flags a private IPv4 address in any spelling a browser accepts', () => {
+    const cases = [
+      ['http://10.1/', '10.0.0.1'],
+      ['http://167772161/', '10.0.0.1'],
+      ['http://0xa.0.0.1/', '10.0.0.1'],
+      ['http://012.0.0.1/', '10.0.0.1'],
+      ['http://192.168.1/', '192.168.0.1'],
+      ['http://[0:0:0:0:0:ffff:a00:1]/', '10.0.0.1'],
+    ]
+    for (const [url, host] of cases) {
+      assert.deepEqual(findPrivateRefs(url), [{ line: 1, host }], url)
+    }
+  })
+
+  it('still allows loopback and public addresses in those spellings', () => {
+    for (const url of ['http://127.1/', 'http://2130706433/', 'http://8.8/', 'http://face.ad/']) {
+      assert.deepEqual(findPrivateRefs(url), [], url)
+    }
+  })
+
   it('reports a host once when both patterns match it', () => {
     assert.deepEqual(findPrivateRefs('https://user@192.168.1.1:8080/path'), [
       { line: 1, host: '192.168.1.1' },
@@ -137,6 +161,19 @@ describe('mappedToIpv4', () => {
 
   it('returns a literal with more than one :: unchanged', () => {
     assert.equal(mappedToIpv4('::ffff::a00:8'), '::ffff::a00:8')
+  })
+})
+
+describe('canonicalIpv4', () => {
+  it('writes an IPv4 address as a dotted quad', () => {
+    assert.equal(canonicalIpv4('10.1'), '10.0.0.1')
+    assert.equal(canonicalIpv4('0xa000001'), '10.0.0.1')
+  })
+
+  it('returns anything that is not an IPv4 address unchanged', () => {
+    for (const host of ['gitlab.local', 'face.ad', '10.0.0.256', '::ffff:a00:1']) {
+      assert.equal(canonicalIpv4(host), host)
+    }
   })
 })
 
