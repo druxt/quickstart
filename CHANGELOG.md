@@ -30,6 +30,7 @@ While it does, the usual 0.x reading applies:
 
 - The latest Druxt: `druxt` 0.25.2, `druxt-site` 0.15.2 and `drupal/druxt` 1.3.1, without the `decoupled_router` hold or the local patch, which 1.3.1 no longer needs. `axios` is now a direct dependency at `^0.35.0`, the lowest version `druxt` 0.25.2 accepts.
 - The Olivero wrapper takes its props from `DruxtSiteMixin`, which `druxt-site` 0.15.2 lets client-side code import ([druxt.js#545](https://github.com/druxt/druxt.js/issues/545)).
+- The Quickstart command downloads the `0.x` branch, which follows Druxt 0.x, instead of `develop`.
 
 ### Fixed
 
