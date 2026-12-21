@@ -16,7 +16,7 @@ This repository includes:
 ## Quickstart
 
 ```bash
-npx giget@1 gh:druxt/quickstart#develop my-druxt-site --install
+npx giget@1 gh:druxt/quickstart#0.x my-druxt-site --install
 cd my-druxt-site
 npm run dev
 ```
@@ -297,4 +297,4 @@ see your site. To remove it, delete those files, or the `druxt` entry in each.
 
 ## License
 
-[MIT](https://github.com/druxt/druxt.js/blob/develop/LICENSE)
+[MIT](https://github.com/druxt/druxt.js/blob/0.x/LICENSE)
