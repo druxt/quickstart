@@ -44,7 +44,12 @@ While it does, the usual 0.x reading applies:
 
 ### Changed
 
-- Drupal 11.5: `drupal/core-recommended` 11.5.1, up from 11.4.15.
+- Drupal 11.5: `drupal/core-recommended` 11.5.1, up from 11.4.15. 11.5's
+  Standard profile installs no front-end theme and points the front page at
+  an admin-only welcome page, so provisioning now installs Olivero as the
+  default theme, enables the `promoted_content` view that replaces
+  `frontpage`, and sets `/node` as the front page. The empty home page reads
+  "No promoted content has been created yet."
 - The latest Druxt: `druxt` 0.26.0, `druxt-site` 0.16.0 and `drupal/druxt` 1.3.1, without the `decoupled_router` hold or the local patch, which 1.3.1 no longer needs. `axios` is now a direct dependency at `^0.35.0`, the lowest version `druxt` accepts. Druxt 0.26.0 has breaking changes, none in a part this starterkit uses out of the box. See the [release notes](https://github.com/druxt/druxt.js/releases/tag/druxt%400.26.0) before upgrading a site built from an earlier version.
 - The Olivero wrapper takes its props from `DruxtSiteMixin`, which `druxt-site` 0.15.2 lets client-side code import ([druxt.js#545](https://github.com/druxt/druxt.js/issues/545)).
 - The Quickstart command downloads the `0.x` branch, which follows Druxt 0.x, instead of `develop`.

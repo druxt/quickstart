@@ -14,7 +14,7 @@ it('Homepage', () => {
     .find('li').should('have.length', 1)
     .first().should('contain.text', 'Log in')
 
-  // Expect empty frontpage in content block.
+  // Expect the empty promoted content listing in the content block.
   cy.get('.region--content').should('exist')
-    .should('contain.text', 'No front page content has been created yet.')
+    .should('contain.text', 'No promoted content has been created yet.')
 })

@@ -75,3 +75,4 @@ Symfony
 lcobucci
 phpdotenv
 vlucas
+frontpage
