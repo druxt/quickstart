@@ -142,6 +142,35 @@ describe('shell-init locale fallback', () => {
     })
   })
 
+  it('drops a lowercase C or POSIX, which glibc will not load', () => {
+    // glibc folds case only in the codeset, after the dot. `posix`, `c`
+    // and `c.utf8` each fail to load, so each would keep the warning.
+    assert.deepEqual(sourceWith({ LANG: 'posix', LC_ALL: 'c.utf8', LC_TIME: 'c' }), {
+      LANG: 'C.UTF-8',
+      LC_ALL: '<unset>',
+      LC_CTYPE: '<unset>',
+      LC_TIME: '<unset>',
+    })
+  })
+
+  it('drops a locale whose language or territory is in the wrong case', () => {
+    assert.deepEqual(sourceWith({ LANG: 'en_US.UTF-8', LC_TIME: 'en_au.UTF-8' }), {
+      LANG: 'en_US.UTF-8',
+      LC_ALL: '<unset>',
+      LC_CTYPE: '<unset>',
+      LC_TIME: '<unset>',
+    })
+  })
+
+  it('accepts the codeset in any case and spelling', () => {
+    assert.deepEqual(sourceWith({ LANG: 'en_AU.Utf-8', LC_TIME: 'en_US.UTF8' }), {
+      LANG: 'en_AU.Utf-8',
+      LC_ALL: '<unset>',
+      LC_CTYPE: '<unset>',
+      LC_TIME: 'en_US.UTF8',
+    })
+  })
+
   it('sets nothing when the host sends no locale', () => {
     assert.deepEqual(sourceWith({}), {
       LANG: '<unset>',

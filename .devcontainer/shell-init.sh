@@ -14,8 +14,20 @@
 # anything was dropped and LANG is not usable, LANG falls back to the
 # image's C.UTF-8, which keeps UTF-8 working for whatever is left.
 _qs_locale_norm() {
-  # glibc matches "UTF-8" and "utf8" as the same codeset, case aside.
-  tr '[:upper:]' '[:lower:]' | sed 's/utf-8/utf8/'
+  # glibc matches the codeset, the part after the dot, without regard to
+  # case or dashes, so "UTF-8" and "utf8" are the same. The language and
+  # territory before it are matched exactly: `posix`, `c.utf8` and
+  # `en_au.UTF-8` do not load, so they must not match here either.
+  awk '{
+    dot = index($0, ".")
+    if (!dot) { print; next }
+    rest = substr($0, dot + 1)
+    at = index(rest, "@")
+    codeset = at ? substr(rest, 1, at - 1) : rest
+    codeset = tolower(codeset)
+    gsub(/-/, "", codeset)
+    print substr($0, 1, dot) codeset (at ? substr(rest, at) : "")
+  }'
 }
 _qs_locales="$(locale -a 2>/dev/null | _qs_locale_norm)"
 _qs_locale_ok() {
