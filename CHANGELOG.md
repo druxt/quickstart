@@ -28,7 +28,7 @@ While it does, the usual 0.x reading applies:
 
 ### Changed
 
-- The latest Druxt: `druxt` 0.25.2, `druxt-site` 0.15.2 and `drupal/druxt` 1.3.1, without the `decoupled_router` hold or the local patch, which 1.3.1 no longer needs. `axios` is now a direct dependency at `^0.35.0`, the lowest version `druxt` 0.25.2 accepts.
+- The latest Druxt: `druxt` 0.26.0, `druxt-site` 0.16.0 and `drupal/druxt` 1.3.1, without the `decoupled_router` hold or the local patch, which 1.3.1 no longer needs. `axios` is now a direct dependency at `^0.35.0`, the lowest version `druxt` accepts. Druxt 0.26.0 has breaking changes, none in a part this starterkit uses out of the box. See the [release notes](https://github.com/druxt/druxt.js/releases/tag/druxt%400.26.0) before upgrading a site built from an earlier version.
 - The Olivero wrapper takes its props from `DruxtSiteMixin`, which `druxt-site` 0.15.2 lets client-side code import ([druxt.js#545](https://github.com/druxt/druxt.js/issues/545)).
 - The Quickstart command downloads the `0.x` branch, which follows Druxt 0.x, instead of `develop`.
 - `/user/login` is `druxt-auth`'s sign-in form, which signs a visitor in on
