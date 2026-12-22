@@ -37,7 +37,7 @@
     "druxt-entity": "^0.30.0",
     "druxt-router": "^0.33.0",
     "druxt-site": "^0.16.0",
-    "nuxt": "2.15.8",
+    "nuxt": "4.6.0",
     "vue-server-renderer": "^2.7.14",
     "vue-template-compiler": "^2.7.14"
   },
