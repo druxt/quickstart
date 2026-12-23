@@ -71,3 +71,7 @@ unrecognised
 valeryan
 vfox
 xauth
+Symfony
+lcobucci
+phpdotenv
+vlucas
