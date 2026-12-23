@@ -84,6 +84,11 @@ jobs:
       # the app, so `lando start` is a step of its own below.
       - uses: lando/setup-lando@v3
 
+      # A client ID of the site's own, set before the app starts, which is
+      # when Lando reads .env. The consumer step checks it was used.
+      - name: Set a client ID in .env
+        run: echo 'OAUTH_CLIENT_ID=ci_lando_app' > .env
+
       - name: Start Lando
         working-directory: drupal
         run: lando start
@@ -96,7 +101,7 @@ jobs:
         working-directory: drupal
         run: |
           lando druxt-add-consumer | tee /tmp/consumer.txt
-          grep -o 'OAUTH_CLIENT_ID=.*' /tmp/consumer.txt >> ../.env
+          grep -qx 'OAUTH_CLIENT_ID=ci_lando_app' /tmp/consumer.txt
 
       # Checked from the host over the Lando URL, which is the path a
       # user actually takes. `via: nginx` puts the web server in its own

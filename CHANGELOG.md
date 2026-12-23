@@ -56,9 +56,22 @@ While it does, the usual 0.x reading applies:
   permissions a new setup grants, without which only the admin can sign
   in. Run this, or the same through `ddev drush`:
   `npm run drush -- role:perm:add authenticated "grant simple_oauth codes,access druxt resources"`
+- The OAuth consumer is created with the client ID `druxt_app` instead of a
+  generated UUID, so `.env`, the DDEV and Lando paths and a backend installed
+  again all agree on one ID with nothing to copy between them. An
+  `OAUTH_CLIENT_ID` you have already set still wins.
+- The OAuth scope ships as a recipe, `drupal/recipes/druxt_oauth`, rather than
+  being built by `.devtools/provision`. It is configuration, so it belongs in
+  a file you can read and deploy rather than in a `php-eval`.
 
 ### Fixed
 
+- `lando druxt-add-consumer` uses an `OAUTH_CLIENT_ID` set in `.env`, as the
+  DDEV command does. Lando never saw that file, so it created the consumer
+  with a different client ID from the one the site was set to use.
+- `druxt-add-consumer` stops with an error when the OAuth scope cannot be
+  set up. It used to report success, on a site where no one could sign in.
+  A scope you have edited is left as it is.
 - The Olivero wrapper renders the social region, so the RSS block shows again: it read a `social_bar` slot, and Olivero's region is `social`. It also renders the page itself when DruxtSite has no block regions.
 - A missing path answers 404, not 200 with an error page, and the page title is in the server's HTML.
 - `npm run build` works on Node 17 or newer, as the other scripts already do.

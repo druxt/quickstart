@@ -1,0 +1,9 @@
+name: 'Druxt OAuth scope'
+description: 'The OAuth scope the Druxt frontend authenticates with. Simple OAuth ships no scopes, and its dynamic scope provider rejects an authorize request it cannot resolve a scope for, so a site without this one fails every login.'
+type: 'Site'
+install:
+  - simple_oauth
+config:
+  # A recipe is strict unless it says otherwise, and refuses a site whose
+  # scope differs from this one. Leave a scope that has been edited as it is.
+  strict: false
