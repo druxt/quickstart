@@ -46,11 +46,17 @@ export const WINDOWS_HELP = [
  * still running when the user follows an error message that says to run
  * `npm run setup`.
  */
-export function setupLockInfo() {
-  let raw
+function readSetupLock() {
   try {
-    raw = JSON.parse(fs.readFileSync(path.join(SETUP_LOCK_DIR, 'lock.json'), 'utf8'))
+    return JSON.parse(fs.readFileSync(path.join(SETUP_LOCK_DIR, 'lock.json'), 'utf8'))
   } catch {
+    return null
+  }
+}
+
+export function setupLockInfo() {
+  const raw = readSetupLock()
+  if (!raw) {
     // Directory without a readable lock.json: either mid-write by the
     // other setup, or debris - treat as held, staleness can't be proven.
     return fs.existsSync(SETUP_LOCK_DIR) ? { pid: null, startedAt: null } : null
@@ -60,8 +66,41 @@ export function setupLockInfo() {
     return raw
   } catch {
     // The owning process is gone (crash, container rebuild) - stale.
-    fs.rmSync(SETUP_LOCK_DIR, { recursive: true, force: true })
+    clearStaleSetupLock(raw)
     return null
+  }
+}
+
+const SETUP_LOCK_RECLAIM_DIR = `${SETUP_LOCK_DIR}.reclaim`
+
+/**
+ * Remove a stale lock, but only the one `observed` saw. Two setups can
+ * both find the same dead owner; without this, the slower one deletes the
+ * lock the faster one has just taken, and both run. Reclaiming happens
+ * under its own atomic directory, and the lock is read again inside it.
+ */
+export function clearStaleSetupLock(observed) {
+  try {
+    fs.mkdirSync(SETUP_LOCK_RECLAIM_DIR)
+  } catch {
+    // Another setup is reclaiming. One that crashed mid-reclaim leaves the
+    // directory behind, so clear it once it is clearly abandoned.
+    try {
+      if (Date.now() - fs.statSync(SETUP_LOCK_RECLAIM_DIR).mtimeMs > 60_000) {
+        fs.rmSync(SETUP_LOCK_RECLAIM_DIR, { recursive: true, force: true })
+      }
+    } catch {
+      // Gone already.
+    }
+    return
+  }
+  try {
+    const current = readSetupLock()
+    if (current?.pid === observed.pid && current.startedAt === observed.startedAt) {
+      fs.rmSync(SETUP_LOCK_DIR, { recursive: true, force: true })
+    }
+  } finally {
+    fs.rmSync(SETUP_LOCK_RECLAIM_DIR, { recursive: true, force: true })
   }
 }
 
@@ -72,16 +111,31 @@ export function acquireSetupLock() {
   } catch {
     return false
   }
-  fs.writeFileSync(
-    path.join(SETUP_LOCK_DIR, 'lock.json'),
-    JSON.stringify({ pid: process.pid, startedAt: Date.now() })
-  )
+  heldLock = { pid: process.pid, startedAt: Date.now() }
+  fs.writeFileSync(path.join(SETUP_LOCK_DIR, 'lock.json'), JSON.stringify(heldLock))
   process.on('exit', releaseSetupLock)
   return true
 }
 
+/** The lock this process took, until it releases it. */
+let heldLock = null
+
+/**
+ * Release this process's lock, and only that one. Another setup may take
+ * the lock between this release and this process's exit, so the exit
+ * handler is removed here, and a lock naming another owner is left alone.
+ */
 export function releaseSetupLock() {
-  fs.rmSync(SETUP_LOCK_DIR, { recursive: true, force: true })
+  process.removeListener('exit', releaseSetupLock)
+  if (!heldLock) {
+    return
+  }
+  const current = readSetupLock()
+  // A directory with no readable lock.json is another setup's, mid-write.
+  if (current?.pid === heldLock.pid && current.startedAt === heldLock.startedAt) {
+    fs.rmSync(SETUP_LOCK_DIR, { recursive: true, force: true })
+  }
+  heldLock = null
 }
 
 function describeLockAge(lock) {

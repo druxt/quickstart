@@ -1,4 +1,5 @@
-Local development without Docker. Just PHP, Composer, and SQLite.
+Local development without Docker. Just PHP, Composer, and SQLite, plus Node for
+`make reset`, which shares the root scripts' setup lock.
 
 Use this as an alternative to DDEV, not a replacement. Pick whichever fits your workflow.
 

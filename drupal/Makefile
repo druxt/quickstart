@@ -68,8 +68,8 @@ login:
 # DDEV uses `delete` and Lando uses `destroy` for what our `reset` does.
 delete destroy: reset
 
-reset: stop
-	db="$${DB_FILE:-$$(sed -n 's/^DB_FILE=//p' ../.env 2>/dev/null)}"; if [ -n "$$db" ]; then rm -f "$$db"; fi
-	rm -f /tmp/quickstart-drupal-php-server.log /tmp/quickstart-drupal-php-server.pid > /dev/null 2>&1 || true
+reset:
+	@command -v node >/dev/null 2>&1 || { echo "make reset needs Node: it runs ../scripts/reset.mjs, which holds the setup lock." >&2; exit 1; }
+	node ../scripts/reset.mjs
 
 .DEFAULT_GOAL := build
