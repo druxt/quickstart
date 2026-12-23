@@ -397,6 +397,36 @@ describe('ensureOauthClientId', () => {
     // process in guards.test.mjs instead.
     assert.doesNotThrow(() => ensureOauthClientId({ OAUTH_CLIENT_ID: 'a-uuid' }))
   })
+
+  it('points a DDEV or Lando backend at the line its own command prints', () => {
+    // In this process, so the coverage run counts the message: it stops the
+    // process, which is captured here.
+    const realExit = process.exit
+    const realError = console.error
+    let exited = null
+    let message = ''
+    process.exit = (code) => {
+      exited = code
+      throw new Error('__exit__')
+    }
+    console.error = (text) => {
+      message += text
+    }
+    try {
+      ensureOauthClientId({ BASE_URL: 'https://druxt-quickstart.lndo.site' })
+    } catch (error) {
+      if (error.message !== '__exit__') throw error
+    } finally {
+      process.exit = realExit
+      console.error = realError
+    }
+
+    assert.equal(exited, 1)
+    assert.match(message, /OAUTH_CLIENT_ID is not set/)
+    assert.match(message, /lando druxt-add-consumer/)
+    assert.match(message, /OAUTH_CLIENT_ID line it prints into \.env/)
+    assert.doesNotMatch(message, /npm run setup/)
+  })
 })
 
 describe('foreground', () => {

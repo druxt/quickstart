@@ -16,8 +16,9 @@ fi
 # The scope is a config entity, so it ships as a recipe. simple_oauth ships
 # no scopes and its dynamic provider rejects an authorize request whose
 # scope it cannot resolve, so a site without one fails every login with
-# "Check the `scope` parameter".
-drush -r "$DRUPAL_ROOT" recipe:apply "$(dirname "$DRUPAL_ROOT")/recipes/druxt_oauth"
+# "Check the `scope` parameter". Stop if it fails: a re-run that finds the
+# consumer below would otherwise print its client ID and report success.
+drush -r "$DRUPAL_ROOT" recipe:apply "$(dirname "$DRUPAL_ROOT")/recipes/druxt_oauth" || exit $?
 
 # Create a Druxt consumer (simple_oauth 6.x Consumer entity).
 drush -r "$DRUPAL_ROOT" php-eval '
