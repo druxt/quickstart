@@ -187,6 +187,10 @@ $consumer = \Drupal\consumers\Entity\Consumer::create([
 // consumer that cannot authenticate. Two separate bugs shipped that way
 // (empty client_id, empty grant_types), each surfacing only as a failed
 // login. Fail here instead.
+// Validate as user 1: Simple OAuth 6.1.4 only lets an account with the
+// "Administer consumer access settings" permission turn on
+// automatic_authorization, and drush runs as the anonymous user.
+\Drupal::service("account_switcher")->switchTo(\Drupal\user\Entity\User::load(1));
 $violations = $consumer->validate();
 if ($violations->count() > 0) {
   $messages = [];
