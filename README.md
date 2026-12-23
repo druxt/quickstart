@@ -148,7 +148,9 @@ Then:
    `druxt-add-consumer` creates the consumer and prints its
    `OAUTH_CLIENT_ID=` line. Copy that line into `.env` - the client ID is
    `druxt_app` unless `OAUTH_CLIENT_ID` was already set. Lando reads `.env`
-   when it starts, so set a client ID of your own before `lando start`.
+   when it creates its containers, so set a client ID of your own before the
+   first `lando start`. After changing `.env` later, run `lando rebuild -y`
+   before this command.
    Both commands run the same install steps as their DDEV counterparts.
 
 3. `npm run dev` as above. `npm run drush -- <command>` is proxied

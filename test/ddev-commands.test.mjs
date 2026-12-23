@@ -85,6 +85,15 @@ describe('druxt-add-consumer', () => {
   })
 })
 
+describe('the OAuth scope recipe', () => {
+  it('leaves a scope that has been edited as it is', () => {
+    // A recipe is strict unless it says otherwise: it refuses a site whose
+    // scope differs from its own copy, and druxt-add-consumer stops there.
+    const recipe = fs.readFileSync(path.join(REPO, 'drupal/recipes/druxt_oauth/recipe.yml'), 'utf8')
+    assert.match(recipe, /^config:\n(?: {2}.*\n)*? {2}strict: false$/m)
+  })
+})
+
 describe('the Landofile', () => {
   it('hands the repo-root .env to its services, as DDEV does', () => {
     // Lando mounts drupal/ only, so without this a client ID set in .env

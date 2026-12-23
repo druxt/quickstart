@@ -12,7 +12,8 @@ config:
 # The repo-root .env, which sits outside the directory Lando mounts. DDEV
 # hands its web service the same file, so OAUTH_CLIENT_ID and OAUTH_CALLBACK
 # reach druxt-add-consumer under both. Lando skips the file when it is not
-# there, and reads it when the app starts.
+# there. It reads the file when it creates the containers, so a change to
+# .env on an app that already exists needs `lando rebuild`.
 env_file:
   - ../.env
 
