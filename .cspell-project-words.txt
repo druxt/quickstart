@@ -2,6 +2,7 @@ appserver
 behaviour
 bmewburn
 bootstrapvue
+buildx
 codeset
 commitlint
 cweagans
@@ -36,6 +37,7 @@ libnotify
 libnss
 libonig
 libsqlite
+libwebp
 libxss
 libxtst
 libzip
