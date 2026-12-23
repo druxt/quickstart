@@ -23,9 +23,10 @@ npm run dev
 
 `--install` runs the full setup automatically: frontend, Composer, and a
 local Drupal 11 + SQLite backend. It needs PHP 8.3 or newer and Composer
-on `PATH`. Without them it installs the frontend only, prints the next
-steps and still exits cleanly, so the install never fails on a machine
-that cannot run the backend.
+on `PATH`. Without them, or with an older PHP, it stops before the
+frontend and lists what to install, and still exits cleanly, so the
+install never fails on a machine that cannot run the backend. Once they
+are on `PATH`, `npm run setup` finishes the install.
 
 The `@1` is deliberate. giget 2 and newer call `fetch`, which needs Node
 18, and this site runs on [Node 16](.nvmrc) - an unpinned `giget@latest`
