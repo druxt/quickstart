@@ -2,6 +2,7 @@ appserver
 behaviour
 bmewburn
 bootstrapvue
+codeset
 commitlint
 cweagans
 davidanson
