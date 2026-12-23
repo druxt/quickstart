@@ -25,16 +25,22 @@ While it does, the usual 0.x reading applies:
 ### Security
 
 - Drupal core 11.4.11, and Simple OAuth 6.1.3 for SA-CONTRIB-2026-242.
-- Simple OAuth 6.1.4 for SA-CONTRIB-2026-296, a critical access bypass, and
-  Drupal core 11.4.15, for the Symfony advisories it carries the fixes for and
-  core's own advisories of 26 November 2026: incorrectly configured access
-  control, and a site takeover through the installer.
+- Drupal core 11.4.15 for SA-CORE-2026-020, a critical information disclosure
+  through JSON:API that is being exploited. It also carries the fixes for
+  SA-CORE-2026-017 (18 November 2026) and SA-CORE-2026-019 (25 November 2026),
+  site takeovers through the installer, and for the Symfony advisories. On an
+  existing site, run `update.php` after updating, because SA-CORE-2026-019 needs
+  its update hook.
 - JSON:API Resources 1.10.0 for SA-CONTRIB-2026-0417, a critical information
   disclosure, with composer/installers 2.4.0, vlucas/phpdotenv 5.8.1 and
   lcobucci/jwt 5.6.2 for their own advisories.
-- Saving a consumer with automatic authorization now needs the new
+- Twig 3.32.1 for four advisories, one of them high severity.
+- Simple OAuth 6.1.4 for SA-CONTRIB-2026-296, a critical access bypass. Saving a
+  consumer with automatic authorization now needs the new
   `Administer consumer access settings` permission. Grant it only to trusted
-  roles. See the [advisory](https://www.drupal.org/sa-contrib-2026-296).
+  roles. The update does not change existing consumers, so review them, and
+  revoke their tokens if in doubt. See the
+  [advisory](https://www.drupal.org/sa-contrib-2026-296).
 
 ### Changed
 
