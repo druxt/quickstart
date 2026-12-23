@@ -34,6 +34,15 @@ composer install --working-dir="$PROJECT_ROOT"
 # Install a standard Drupal installation. Drush is given the docroot
 # explicitly: DDEV's wrapper infers it, Lando's does not.
 drush -r "$DRUPAL_ROOT" -y site:install --site-name='quickstart-druxt-site' ${DB_URL_ARG:+"$DB_URL_ARG"} standard
+# Drupal 11.5's standard profile installs no front-end theme. DruxtSite
+# renders Olivero's block regions, so install it (with its own block
+# placements) and make it the default, as .devtools/provision does.
+drush -r "$DRUPAL_ROOT" -y theme:install olivero
+drush -r "$DRUPAL_ROOT" -y config:set system.theme default olivero
+# 11.5's standard profile also sets the front page to its admin-only welcome
+# page, and ships node's front-page listing (now `promoted_content`) disabled.
+drush -r "$DRUPAL_ROOT" -y views:enable promoted_content
+drush -r "$DRUPAL_ROOT" -y config:set system.site page.front /node
 
 # Drupal 11's standard profile no longer creates content types itself -
 # Article and Page ship as separate core recipes. Without them there are

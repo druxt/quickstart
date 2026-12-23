@@ -240,7 +240,7 @@ npm run drush -- config:set system.performance cache.page.max_age 60 -y
 npm run drush -- cache:rebuild
 ```
 
-To clear the cache when content changes, set `DRUXT_CACHE_SECRET` in `.env` and have Drupal send `POST /_druxt/cache/clear` with the secret in an `X-Druxt-Secret` header. The [druxt README](https://github.com/druxt/druxt.js/tree/HEAD/packages/druxt#clearing-from-drupal-with-purge) shows the Purge setup.
+To clear the cache when content changes, set `DRUXT_CACHE_SECRET` in `.env` and have Drupal send `POST /_druxt/cache/clear` with the secret in an `X-Druxt-Secret` header. The [caching guide](https://druxtjs.org/how-to/caching#clear-on-save-with-purge) shows the Purge setup.
 
 ## Services
 
