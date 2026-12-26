@@ -28,7 +28,7 @@
     }
   },
   "dependencies": {
-    "axios": "^0.35.0",
+    "axios": "^1.0.0",
     "core-js": "3.50.0",
     "dotenv": "^17.4.2",
     "druxt": "^0.26.0",
