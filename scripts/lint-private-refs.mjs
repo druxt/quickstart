@@ -96,6 +96,26 @@ export function mappedToIpv4(host) {
   return [value[6] >> 8, value[6] & 0xff, value[7] >> 8, value[7] & 0xff].join('.')
 }
 
+/**
+ * An IPv4 host as a dotted quad, else the host as given.
+ *
+ * A browser reads `10.1`, `167772161`, `0xa.0.0.1` and `012.0.0.1` all as
+ * 10.0.0.1: WHATWG URL parsing fills in a shortened address and takes
+ * decimal, hex and octal parts. The patterns below read the dotted quad
+ * alone, so the host goes through the same parser first. A name such as
+ * `face.ad` is not an address to it and comes back unchanged, and so does a
+ * part out of range, which the parser rejects.
+ */
+export function canonicalIpv4(host) {
+  if (!/^[0-9a-fx.]+$/i.test(host)) return host
+  try {
+    const parsed = new URL(`http://${host}/`).hostname
+    return /^\d{1,3}(\.\d{1,3}){3}$/.test(parsed) ? parsed : host
+  } catch {
+    return host
+  }
+}
+
 /** Every private host referenced by `text`, with the line it sits on. */
 export function findPrivateRefs(text) {
   const found = []
@@ -111,7 +131,7 @@ export function findPrivateRefs(text) {
         const raw = match[1]
         const host = raw.startsWith('[')
           ? mappedToIpv4(raw.slice(1, -1))
-          : mappedToIpv4(raw.replace(/[.:]+$/, ''))
+          : canonicalIpv4(mappedToIpv4(raw.replace(/[.:]+$/, '')))
         if (seen.has(host)) {
           continue
         }
